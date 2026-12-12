@@ -6,7 +6,7 @@ App pessoal de finanças em um único arquivo (`index.html`), feito para o celul
 - Compras parceladas: cada parcela cai sozinha na fatura certa (compras a partir do dia de fechamento vão para a fatura seguinte)
 - Despesas e receitas da conta, inclusive fixas mensais (salário, aluguel, assinaturas)
 - Valor de cada fatura por mês, com marcação de "paga" e limite disponível
-- Saldo previsto no fim de cada mês, a partir de um saldo inicial
+- Saldo previsto no fim de cada mês, a partir de um saldo inicial; o controle começa em janeiro de 2027
 
 ## Onde os dados ficam
 

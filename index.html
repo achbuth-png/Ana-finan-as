@@ -19,6 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--co);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
 header,.hero{background:var(--g);color:#fff}
@@ -186,6 +187,7 @@ const pad=n=>String(n).padStart(2,'0');
 const now=new Date();
 const TODAY=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
 const TYM=TODAY.slice(0,7);
+const FIRST='2027-01';
 const addM=(ym,k)=>{let[y,m]=ym.split('-').map(Number);m+=k;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+pad(m)};
 const diffM=(a,b)=>{const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return(y1-y2)*12+(m1-m2)};
 const brl=v=>(Math.round(v*100)/100||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -205,10 +207,11 @@ let S={cards:[],txs:[],paid:[],config:[]};
 try{const o=JSON.parse(localStorage.getItem(LS));if(o)for(const c of COLS)if(Array.isArray(o[c]))S[c]=o[c]}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let db=null,dbState='wait';
-let cur=TYM,selCard=null,invM=null;
+const clampM=m=>m<FIRST?FIRST:m;
+let cur=clampM(TYM),selCard=null,invM=null;
 
 /* ---------- regras ---------- */
-const cfg=()=>({start:0,startYM:TYM,...(S.config.find(o=>o.id==='main')||{})});
+const cfg=()=>{const c={start:0,startYM:FIRST,...(S.config.find(o=>o.id==='main')||{})};c.startYM=clampM(c.startYM);return c};
 const cardBy=id=>id&&S.cards.find(c=>c.id===id);
 const nOf=t=>t.fixed?1:Math.max(1,t.n|0);
 function invYM(c,date){const d=+date.slice(8,10);let ym=date.slice(0,7);if(d>=c.close)ym=addM(ym,1);return c.due>c.close?ym:addM(ym,1)}
@@ -261,10 +264,11 @@ function render(){memo.clear();renderHero();renderMonth();renderCards();renderTx
 function renderHero(){
  const s=sum(cur),b=bal(cur),v=b??s.net;
  $('#mon').textContent=cap(mName(cur));
+ $('[data-step="-1"]').disabled=cur<=FIRST;
  $('#balL').textContent=b==null?'Resultado do mês':'Saldo previsto no fim do mês';
  $('#bal').textContent=brl(v);$('#bal').className=v<0?'neg':'';
  $('#figs').innerHTML=[['Entradas',s.inc],['Saídas da conta',s.exp],['Faturas',s.invT],['Resultado do mês',s.net,1]].map(([l,x,r])=>`<div><span>${l}</span><b class="${r&&x<0?'neg':''}">${r&&x>0?'+':''}${brl(x)}</b></div>`).join('');
- const ms=Array.from({length:12},(_,i)=>addM(cur,i-2)),vs=ms.map(m=>bal(m)??sum(m).net);
+ const m0=clampM(addM(cur,-2)),ms=Array.from({length:12},(_,i)=>addM(m0,i)),vs=ms.map(m=>bal(m)??sum(m).net);
  const pm=Math.max(0,...vs),nm=Math.max(0,...vs.map(x=>-x)),tot=pm+nm||1;
  $('#chart').innerHTML=ms.map((m,i)=>{const x=vs[i];return`<button type="button" class="col${m===cur?' on':''}" data-m="${m}" aria-label="${cap(mName(m))}: ${brl(x)}"><span class="v">${short(x)}</span><span class="up" style="flex:${pm/tot||0.001}">${x>0?`<i style="height:${x/pm*100}%"></i>`:''}</span>${nm?`<span class="dn" style="flex:${nm/tot}">${x<0?`<i style="height:${-x/nm*100}%"></i>`:''}</span>`:''}<span class="m">${mName(m,{month:'short'}).replace('.','')}</span></button>`}).join('');
  $('#chartcap').textContent=bal(cur)==null?'Resultado de cada mês (entradas menos saídas). Defina o saldo inicial para ver o saldo acumulado.':'Saldo no fim de cada mês. Toque numa barra para ver o mês.';
@@ -349,9 +353,9 @@ function cfgForm(){
  const c=cfg();
  open(`<form><h3>Saldo inicial</h3>
  <p class="hint">Quanto havia na sua conta no começo do mês escolhido, antes das entradas e saídas desse mês. A partir dele o app calcula o saldo de cada mês.</p>
- <div class="two"><label>Saldo (R$)<input name="start" inputmode="decimal" value="${esc(String(c.start).replace('.',','))}"></label><label>No início de<input type="month" name="startYM" required value="${esc(c.startYM)}"></label></div>
+ <div class="two"><label>Saldo (R$)<input name="start" inputmode="decimal" value="${esc(String(c.start).replace('.',','))}"></label><label>No início de<input type="month" name="startYM" required min="2027-01" value="${esc(c.startYM)}"></label></div>
  <div class="btns"><span class="sp"></span><button type="button" class="ghost" data-x>Cancelar</button><button class="pri">Salvar</button></div></form>`,
- fd=>put('config',{id:'main',start:num(fd.get('start')),startYM:fd.get('startYM')||TYM}));
+ fd=>put('config',{id:'main',start:num(fd.get('start')),startYM:clampM(fd.get('startYM')||FIRST)}));
 }
 
 /* ---------- toast ---------- */
@@ -361,9 +365,9 @@ function toast(msg,undo){$('#toastT').textContent=msg;const b=$('#toastB');b.hid
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act],[data-step],[data-istep],[data-today],[data-m].col');if(!b)return;
- if(b.dataset.step){cur=addM(cur,+b.dataset.step);render();return}
+ if(b.dataset.step){cur=clampM(addM(cur,+b.dataset.step));render();return}
  if(b.dataset.istep){invM=addM(invM,+b.dataset.istep);renderCards();return}
- if('today'in b.dataset){cur=TYM;render();return}
+ if('today'in b.dataset){cur=clampM(TYM);render();return}
  if(b.classList.contains('col')){cur=b.dataset.m;render();return}
  const a=b.dataset.act,id=b.dataset.id;
  if(a==='newTx')txForm();
@@ -376,7 +380,7 @@ document.addEventListener('click',e=>{
 });
 $('#cfgBtn').addEventListener('click',cfgForm);
 $('#q').addEventListener('input',renderTxs);
-addEventListener('keydown',e=>{if(dlg.open||e.target.closest('input,select,textarea')||$('#v-resumo').hidden)return;if(e.key==='ArrowLeft'){cur=addM(cur,-1);render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
+addEventListener('keydown',e=>{if(dlg.open||e.target.closest('input,select,textarea')||$('#v-resumo').hidden)return;if(e.key==='ArrowLeft'){cur=clampM(addM(cur,-1));render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
 
 route();render();
 }
