@@ -332,7 +332,9 @@ function txForm(t){
   if(nw)toast('Lançamento salvo');},
  f=>{const upd=()=>{const fixed=f.fixed.checked;f.querySelector('[data-parc]').hidden=fixed;f.querySelector('[data-end]').hidden=!fixed;const n=Math.max(1,parseInt(f.n.value)||1),v=Math.abs(num(f.amount.value)),tot=!fixed&&f.per.checked?v*n:v,c=cardBy(f.card.value),d=f.date.value;let h=[];
    if(!fixed&&n>1&&v)h.push(`${n}x de ${brl(tot/n)} · total ${brl(tot)}`);
-   if(c&&d&&/^\d{4}-\d\d-\d\d$/.test(d)){const ym=invYM(c,d);h.push(`${n>1&&!fixed?'1ª parcela na':'Entra na'} fatura de ${mName(ym)}, vence ${dueDate(c,ym)}${n>1&&!fixed?'; última em '+mName(addM(ym,n-1),{month:'short',year:'numeric'}):''}`)}
+   if(d&&/^\d{4}-\d\d-\d\d$/.test(d)){const ym=c?invYM(c,d):d.slice(0,7),k=diffM(FIRST,ym);
+    if(!fixed&&n>1&&k>0){h.push(k>=n?`Atenção: todas as parcelas terminam antes de janeiro de 2027 (a última foi em ${mName(addM(ym,n-1))}), então não vai aparecer no app`:`Em janeiro de 2027 será a parcela ${k+1}/${n}${c?', na fatura que vence '+dueDate(c,FIRST):''}; faltam ${n-k} parcelas, a última em ${mName(addM(ym,n-1))}`)}
+    else if(c)h.push(`${n>1&&!fixed?'1ª parcela na':'Entra na'} fatura de ${mName(ym)}, vence ${dueDate(c,ym)}${n>1&&!fixed?'; última em '+mName(addM(ym,n-1),{month:'short',year:'numeric'}):''}`)}
    f.querySelector('#hint').textContent=h.join('. ')};
   f.addEventListener('input',upd);f.addEventListener('change',upd);upd();
   const d=f.querySelector('[data-del]');if(d)d.addEventListener('click',()=>{const old={...t};delete old._u;dlg.close();del('txs',t.id);toast('Lançamento excluído',()=>put('txs',old))});});
