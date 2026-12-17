@@ -184,11 +184,11 @@ button.hb.on .hl{color:var(--neg)}
 <header>
  <div class="wrap">
   <div class="top"><h1>Minhas finanças</h1><span id="st">Abrindo…</span><span class="tb"><button type="button" data-act="cats">Categorias</button><button type="button" id="cfgBtn">Saldo inicial</button></span></div>
-  <nav><a href="#resumo" data-v="resumo">Resumo</a><a href="#cartoes" data-v="cartoes">Cartões</a><a href="#lancamentos" data-v="lancamentos">Lançamentos</a><a href="#relatorios" data-v="relatorios">Relatórios</a><a href="#investimentos" data-v="investimentos">Investimentos</a></nav>
+  <nav><a href="#painel" data-v="painel">Painel</a><a href="#mensal" data-v="mensal">Mensal</a><a href="#cartoes" data-v="cartoes">Cartões</a><a href="#lancamentos" data-v="lancamentos">Lançamentos</a><a href="#investimentos" data-v="investimentos">Investimentos</a></nav>
  </div>
 </header>
 
-<div id="v-resumo">
+<div id="v-mensal" hidden>
  <div class="hero"><div class="wrap">
   <div class="mnav"><button type="button" data-step="-1" aria-label="Mês anterior">‹</button><h2 id="mon"></h2><button type="button" data-step="1" aria-label="Próximo mês">›</button><button type="button" class="today" data-today>Hoje</button></div>
   <div class="big"><span id="balL">Saldo previsto no fim do mês</span><b id="bal">R$ 0,00</b></div>
@@ -229,7 +229,7 @@ button.hb.on .hl{color:var(--neg)}
  </section></main>
 </div>
 
-<div id="v-relatorios" hidden>
+<div id="v-painel" hidden>
  <main class="wrap"><section>
   <div class="per" role="radiogroup" aria-label="Período"><button type="button" data-per="1">Mês</button><button type="button" data-per="3">3 meses</button><button type="button" data-per="6">6 meses</button><button type="button" data-per="12">Ano</button></div>
   <div class="mnav rnav"><button type="button" data-rstep="-1" aria-label="Período anterior">‹</button><h2 id="rLabel"></h2><button type="button" data-rstep="1" aria-label="Próximo período">›</button></div>
@@ -434,7 +434,7 @@ function renderTxs(){
 }
 
 /* ---------- navegação ---------- */
-function route(){setTimeout(()=>{const a=document.querySelector('nav a.on');if(a)a.scrollIntoView({inline:'nearest',block:'nearest'})});const V=['resumo','cartoes','lancamentos','relatorios','investimentos'],v=V.includes(location.hash.slice(1))?location.hash.slice(1):'resumo';for(const x of V)$('#v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+function route(){setTimeout(()=>{const a=document.querySelector('nav a.on');if(a){const n=a.parentNode;n.scrollLeft=Math.max(0,a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2)}});const V=['painel','mensal','cartoes','lancamentos','investimentos'],OLDH={resumo:'mensal',relatorios:'painel'},h=location.hash.slice(1),v=V.includes(h)?h:OLDH[h]||'painel';for(const x of V)$('#v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
 /* ---------- diálogos ---------- */
@@ -557,7 +557,7 @@ document.addEventListener('click',e=>{
 });
 $('#cfgBtn').addEventListener('click',cfgForm);
 $('#q').addEventListener('input',renderTxs);
-addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('g[data-rcat]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}if(dlg.open||e.target.closest('input,select,textarea')||$('#v-resumo').hidden)return;if(e.key==='ArrowLeft'){cur=clampM(addM(cur,-1));render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
+addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('g[data-rcat]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}if(dlg.open||e.target.closest('input,select,textarea')||$('#v-mensal').hidden)return;if(e.key==='ArrowLeft'){cur=clampM(addM(cur,-1));render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
 
 route();render();
 }
