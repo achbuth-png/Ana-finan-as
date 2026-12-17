@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e9defd">
 <title>Minhas finanças</title>
-<meta name="claude:search" content="App pessoal de finanças para celular e computador: cadastre cartões de crédito com dia de fechamento e vencimento, lance compras parceladas, despesas e receitas fixas, e veja o valor de cada fatura, o saldo previsto mês a mês relatórios de onde mais gastou por categoria e uma aba de investimentos com aportes, resgates e saldo investido. Visual fofo em tons pastel (lilás, rosa e verde-menta) com gráfico de barras do saldo dos próximos meses, lista de faturas e movimentos da conta, e categorias próprias de despesa e de receita. Parecido com um controle de gastos ou planilha de orçamento doméstico.">
+<meta name="claude:search" content="App pessoal de finanças para celular e computador: cadastre cartões de crédito com dia de fechamento e vencimento, lance compras parceladas, despesas e receitas fixas, e veja o valor de cada fatura, o saldo previsto mês a mês relatórios de onde mais gastou, com gráfico de pizza por categoria, e uma aba de investimentos com aportes, resgates e saldo investido. Visual fofo em tons pastel (lilás, rosa e verde-menta) com gráfico de barras do saldo dos próximos meses, lista de faturas e movimentos da conta, e categorias próprias de despesa e de receita. Parecido com um controle de gastos ou planilha de orçamento doméstico.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,6 +148,15 @@ label.chk input{width:22px;height:22px;accent-color:var(--lav)}
 .hb .hl{display:flex;justify-content:space-between;gap:10px;font-weight:700}.hb .hl span{display:flex;align-items:center;gap:8px}
 .hb .bar{display:block;margin:0}.hb small{color:var(--mut);font-size:13px}
 button.hb.on .hl{color:var(--neg)}
+.pie{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:18px;align-items:center;margin:8px 0 10px}
+@media(max-width:420px){.pie{grid-template-columns:minmax(0,165px) minmax(0,1fr);gap:12px}}
+.pie svg{width:100%;height:auto;display:block;overflow:visible}
+.pie g{cursor:pointer}.pie path{stroke:var(--bg);stroke-width:2}.pie g:focus{outline:none}.pie g:focus-visible path{stroke:var(--ink);stroke-width:3}
+.pl{font:800 13px Nunito,sans-serif;fill:#33244a;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.pc1{font:600 21px Fredoka,sans-serif;fill:var(--ink);text-anchor:middle}
+.pc2{font:700 12px Nunito,sans-serif;fill:var(--mut);text-anchor:middle}
+.pleg{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px}
+.pleg li{display:flex;align-items:center;gap:8px}.pleg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pleg li.on{color:var(--neg);font-weight:700}
 .rdet{padding:0 0 8px 22px;border-bottom:1.5px solid var(--line)}
 .rnote{color:var(--mut);font-size:13px;margin:4px 0}
 .ibox{background:radial-gradient(circle at 94% 6%,light-dark(#d4f4e6,#22383a) 0 110px,transparent 111px),var(--hero);border-radius:28px;padding:18px}
@@ -352,6 +361,15 @@ const PAL=['#b59cf2','#ff9fb8','#7fd6b5','#ffc27a','#8fb8ef','#ee9bd6','#c3dc86'
 let rp=1,rEnd=null,rCat=null;
 function repMonths(){const e=rEnd||clampM(cur);let ms=[];if(rp===12){const y=e.slice(0,4);for(let m=1;m<=12;m++)ms.push(y+'-'+pad(m))}else{const s0=clampM(addM(e,-(rp-1)));for(let i=0;i<rp;i++)ms.push(addM(s0,i))}return ms.filter(m=>m>=FIRST)}
 function hbars(list,tot,click){const mx=Math.max(...list.map(x=>x.v),1);return list.map((x,i)=>`<${click?'button type="button" data-rcat="'+esc(x.k)+'" aria-expanded="'+(rCat===x.k)+'"':'div'} class="hb${rCat===x.k&&click?' on':''}"><span class="hl"><span><i class="dot" style="background:${x.c||PAL[i%PAL.length]}"></i>${esc(x.k)}</span><b>${brl(x.v)}</b></span><span class="bar"><i style="width:${x.v/mx*100}%;background:${x.c||PAL[i%PAL.length]}"></i></span><small>${tot?Math.round(x.v/tot*100):0}% ${x.n!=null?'· '+x.n+(x.n===1?' lançamento':' lançamentos'):''}</small></${click?'button':'div'}>${click&&rCat===x.k?`<div class="rdet">${x.es.sort((a,b)=>b.v-a.v).map(e=>txRow(e)).join('')}</div>`:''}`).join('')}
+function pie(list,tot){
+ if(!tot)return'';let a=-Math.PI/2;const R=100,r=58,P=(g,d)=>[(Math.cos(g)*d).toFixed(2),(Math.sin(g)*d).toFixed(2)];
+ const sl=list.map((x,i)=>{const f=x.v/tot,a0=a,a1=a+f*2*Math.PI;a=a1;const c=x.c||PAL[i%PAL.length],m=(a0+a1)/2,on=rCat===x.k,[dx,dy]=on?P(m,7):[0,0];let d;
+  if(f>=.9999)d=`M${R} 0A${R} ${R} 0 1 1 ${-R} 0A${R} ${R} 0 1 1 ${R} 0M${r} 0A${r} ${r} 0 1 0 ${-r} 0A${r} ${r} 0 1 0 ${r} 0Z`;
+  else{const L=f>.5?1:0,[x0,y0]=P(a0,R),[x1,y1]=P(a1,R),[x2,y2]=P(a1,r),[x3,y3]=P(a0,r);d=`M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z`}
+  const[lx,ly]=P(m,79);
+  return`<g data-rcat="${esc(x.k)}" role="button" tabindex="0" aria-label="${esc(x.k)}: ${brl(x.v)}, ${Math.round(f*100)}%" transform="translate(${dx} ${dy})"><path d="${d}" fill="${c}" fill-rule="evenodd"/>${f>=.07?`<text x="${lx}" y="${ly}" class="pl">${Math.round(f*100)}%</text>`:''}</g>`}).join('');
+ return`<div class="pie"><svg viewBox="-110 -110 220 220" role="img" aria-label="Gráfico de pizza das despesas por categoria">${sl}<text y="-2" class="pc1">R$ ${esc(short(tot))}</text><text y="20" class="pc2">em despesas</text></svg>
+ <ul class="pleg">${list.map((x,i)=>`<li${rCat===x.k?' class="on"':''}><i class="dot" style="background:${x.c||PAL[i%PAL.length]}"></i><span>${esc(x.k)}</span><b>${Math.round(x.v/tot*100)}%</b></li>`).join('')}</ul></div>`}
 function renderRep(){
  const ms=repMonths(),e=rEnd||clampM(cur);
  document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',+b.dataset.per===rp));
@@ -364,7 +382,7 @@ function renderRep(){
  const top=cats[0],perM=ms.map(m=>({k:cap(mName(m,{month:'long'})),v:sum(m).es.filter(x=>x.t.type!=='in').reduce((a,x)=>a+x.v,0)}));
  $('#rep').innerHTML=`<div class="rtop"><span>Onde você mais gastou</span><h2>${esc(top.k)}</h2><p><b>${brl(top.v)}</b> · ${Math.round(top.v/tot*100)}% das suas despesas${cats[1]?`. Depois vem ${esc(cats[1].k)} (${brl(cats[1].v)})`:''}.</p></div>
  <div class="rfig"><div><span>Total gasto</span><b>${brl(tot)}</b></div>${ms.length>1?`<div><span>Média por mês</span><b>${brl(tot/ms.length)}</b></div>`:''}<div><span>Entradas</span><b>${brl(inc)}</b></div><div><span>${inc-tot<0?'Faltou':'Sobrou'}</span><b class="${inc-tot<0?'neg':''}">${brl(Math.abs(inc-tot))}</b></div></div>
- <div class="grid2"><div><div class="sh"><h2>Por categoria</h2></div><p class="rnote">Toque numa categoria para ver os gastos dela.</p>${hbars(cats,tot,1)}</div>
+ <div class="grid2"><div><div class="sh"><h2>Por categoria</h2></div>${pie(cats,tot)}<p class="rnote">Toque numa fatia ou numa categoria para ver os gastos dela.</p>${hbars(cats,tot,1)}</div>
  <div><div class="sh"><h2>Por forma de pagamento</h2></div>${hbars(pays,tot)}
  ${ms.length>1?`<div class="sh" style="margin-top:28px"><h2>Mês a mês</h2></div>${hbars(perM.map(x=>({...x,c:'#b59cf2'})),tot)}`:''}</div></div>
  <div class="sh" style="margin-top:28px"><h2>Maiores gastos</h2></div>${[...out].sort((a,b)=>b.v-a.v).slice(0,8).map(e=>txRow(e)).join('')}
@@ -539,7 +557,7 @@ document.addEventListener('click',e=>{
 });
 $('#cfgBtn').addEventListener('click',cfgForm);
 $('#q').addEventListener('input',renderTxs);
-addEventListener('keydown',e=>{if(dlg.open||e.target.closest('input,select,textarea')||$('#v-resumo').hidden)return;if(e.key==='ArrowLeft'){cur=clampM(addM(cur,-1));render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
+addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('g[data-rcat]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}if(dlg.open||e.target.closest('input,select,textarea')||$('#v-resumo').hidden)return;if(e.key==='ArrowLeft'){cur=clampM(addM(cur,-1));render()}if(e.key==='ArrowRight'){cur=addM(cur,1);render()}});
 
 route();render();
 }
