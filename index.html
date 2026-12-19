@@ -294,7 +294,7 @@ const nOf=t=>t.fixed?1:Math.max(1,t.n|0);
 function invYM(c,date){const d=+date.slice(8,10);let ym=date.slice(0,7);if(d>=c.close)ym=addM(ym,1);return c.due>c.close?ym:addM(ym,1)}
 function firstYM(t){if(t.from)return t.from;const c=cardBy(t.card);return c?invYM(c,t.date):t.date.slice(0,7)}
 function part(t,i){const n=nOf(t);if(n===1)return t.amount;const tot=Math.round(t.amount*100),b=Math.floor(tot/n),r=tot-b*n;return(b+(i<r?1:0))/100}
-function entries(ym){const out=[];for(const t0 of S.txs){const k=diffM(ym,firstYM(t0));if(k<0)continue;let t=t0;if(t0.fixed){if(t0.end&&ym>t0.end)continue;const o=t0.ov&&t0.ov[ym];if(o){if(o.del)continue;t={...t0,...o}}}else if(k>=nOf(t0))continue;const c=cardBy(t.card);out.push({t,ym,i:k,n:t.fixed?0:nOf(t),v:part(t,k),card:c?c.id:null})}return out.sort((a,b)=>sk(a).localeCompare(sk(b))||(a.t.created||0)-(b.t.created||0))}
+function entries(ym){const out=[];for(const t0 of S.txs){const k=diffM(ym,firstYM(t0));if(k<0)continue;let t=t0;if(t0.fixed){if(t0.end&&ym>t0.end)continue;const o=t0.ov&&t0.ov[ym];if(o){if(o.del)continue;t={...t0,...o}}}else if(k>=nOf(t0))continue;const c=cardBy(t.card);out.push({t,ym,i:k,n:t.fixed?0:nOf(t),v:part(t,k),card:c?c.id:null})}return out.sort((a,b)=>sk(b).localeCompare(sk(a))||(b.t.created||0)-(a.t.created||0))}
 const sk=e=>e.t.fixed?addM(e.t.from||e.t.date.slice(0,7),e.i)+e.t.date.slice(7):e.t.date;
 const memo=new Map();
 function sum(ym){if(memo.has(ym))return memo.get(ym);const es=entries(ym);let inc=0,exp=0;const inv={};for(const e of es){const s=e.t.type==='in'?-1:1;if(e.card)inv[e.card]=(inv[e.card]||0)+s*e.v;else if(s<0)inc+=e.v;else exp+=e.v}const invT=Object.values(inv).reduce((a,b)=>a+b,0);const r={es,inc,exp,inv,invT,net:inc-exp-invT};memo.set(ym,r);return r}
