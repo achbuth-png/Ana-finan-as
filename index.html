@@ -281,6 +281,8 @@ try{const o=JSON.parse(localStorage.getItem(LS));if(o)for(const c of COLS)if(Arr
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let db=null,dbState='wait';
 const clampM=m=>m<FIRST?FIRST:m;
+const shut=new Set();
+addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.inv[data-cid]')){if(d.open)shut.delete(d.dataset.cid);else shut.add(d.dataset.cid)}},true);
 let cur=clampM(TYM),selCard=null,invM=null;
 
 /* ---------- regras ---------- */
@@ -407,7 +409,7 @@ function renderMonth(){
  const empty=!S.cards.length&&!S.txs.length;
  $('#welcome').innerHTML=empty?`<div class="welcome"><h2>Comece por aqui</h2><p>Cadastre seus cartões com o dia de fechamento e de vencimento, informe quanto tem na conta e lance suas compras. As parcelas caem sozinhas nas faturas certas.</p><div class="btns"><button type="button" class="pri" data-act="newCard">Cadastrar cartão</button><button type="button" data-act="cfg">Definir saldo inicial</button><button type="button" data-act="newTx">Novo lançamento</button></div></div>`:'';
  $('#invT').textContent=brl(s.invT);
- $('#invList').innerHTML=S.cards.length?S.cards.map(c=>{const v=s.inv[c.id]||0,es=s.es.filter(e=>e.card===c.id),p=isPaid(c.id,cur);return`<details class="inv"><summary><span class="dot" style="background:${okColor(c.color)}"></span><span class="tx"><b>${esc(c.name)}</b><small>Vence ${dueDate(c,cur)} · ${es.length} ${es.length===1?'item':'itens'}</small></span><span class="val">${brl(v)}</span>${v>0?`<button type="button" class="paid${p?' on':''}" data-act="pay" data-id="${esc(c.id)}" data-m="${cur}">${p?'Paga':'Pagar'}</button>`:''}</summary><div class="items">${es.map(e=>txRow(e)).join('')||'<p class="empty">Nada nesta fatura.</p>'}</div></details>`}).join(''):'<p class="empty">Nenhum cartão cadastrado.</p>';
+ $('#invList').innerHTML=S.cards.length?S.cards.map(c=>{const v=s.inv[c.id]||0,es=s.es.filter(e=>e.card===c.id),p=isPaid(c.id,cur);return`<details class="inv" data-cid="${esc(c.id)}" ${shut.has(c.id)?'':'open'}><summary><span class="dot" style="background:${okColor(c.color)}"></span><span class="tx"><b>${esc(c.name)}</b><small>Vence ${dueDate(c,cur)} · ${es.length} ${es.length===1?'item':'itens'}</small></span><span class="val">${brl(v)}</span>${v>0?`<button type="button" class="paid${p?' on':''}" data-act="pay" data-id="${esc(c.id)}" data-m="${cur}">${p?'Paga':'Pagar'}</button>`:''}</summary><div class="items">${es.map(e=>txRow(e)).join('')||'<p class="empty">Nada nesta fatura.</p>'}</div></details>`}).join(''):'<p class="empty">Nenhum cartão cadastrado.</p>';
  const acc=s.es.filter(e=>!e.card);
  $('#accT').textContent=(s.inc-s.exp>0?'+':'')+brl(s.inc-s.exp);
  $('#accList').innerHTML=acc.map(e=>txRow(e)).join('')||'<p class="empty">Sem entradas ou saídas da conta neste mês.</p>';
