@@ -143,7 +143,7 @@ label.chk input{width:22px;height:22px;accent-color:var(--lav)}
 .rtop{background:radial-gradient(circle at 95% 0,light-dark(#ffd9e6,#3d2a4a) 0 90px,transparent 91px),var(--hero);border-radius:26px;padding:22px}
 .rtop span{color:var(--mut);font-weight:700}.rtop h2{font-size:clamp(32px,7vw,46px);margin:4px 0 6px}.rtop p{margin:0}
 .rfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:12px 0 28px}
-.rfig div{background:var(--pan);border-radius:18px;padding:10px 14px}.rfig span{display:block;font-size:13px;color:var(--mut);font-weight:700}.rfig b{font-family:Fredoka,sans-serif;font-weight:600;font-size:20px}
+.rfig div{background:var(--pan);border-radius:18px;padding:10px 14px}.rfig small{display:block;font-size:12px;color:var(--mut);font-weight:600}.rfig span{display:block;font-size:13px;color:var(--mut);font-weight:700}.rfig b{font-family:Fredoka,sans-serif;font-weight:600;font-size:20px}
 .hb{display:grid;gap:4px;width:100%;text-align:left;padding:10px 0;border:0;border-bottom:1.5px solid var(--line);border-radius:0;background:none;font-weight:400}
 .hb .hl{display:flex;justify-content:space-between;gap:10px;font-weight:700}.hb .hl span{display:flex;align-items:center;gap:8px}
 .hb .bar{display:block;margin:0}.hb small{color:var(--mut);font-size:13px}
@@ -378,18 +378,19 @@ function renderRep(){
  document.querySelectorAll('[data-per]').forEach(b=>b.classList.toggle('on',+b.dataset.per===rp));
  $('#rLabel').textContent=ms.length===1?cap(mName(ms[0])):rp===1?cap(mName(e)):rp===12?'Ano de '+e.slice(0,4):`${cap(mName(ms[0],{month:'short'}).replace('.',''))} a ${mName(ms[ms.length-1],{month:'short',year:'numeric'}).replace('.','')}`;
  $('[data-rstep="-1"]').disabled=ms[0]<=FIRST;
- const es=ms.flatMap(m=>sum(m).es).filter(x=>!isInv(x)),out=es.filter(x=>x.t.type!=='in'),inc=es.filter(x=>x.t.type==='in').reduce((a,x)=>a+x.v,0),tot=out.reduce((a,x)=>a+x.v,0);
+ const all=ms.flatMap(m=>sum(m).es),es=all.filter(x=>!isInv(x)),out=es.filter(x=>x.t.type!=='in'),tot=out.reduce((a,x)=>a+x.v,0);
+ const S2=(f)=>all.filter(f).reduce((a,x)=>a+x.v,0),inc=ms.reduce((a,m)=>a+sum(m).inc,0),res=ms.reduce((a,m)=>a+sum(m).net,0),resg=S2(x=>isInv(x)&&x.t.type==='in'&&!x.card),apo=S2(x=>isInv(x)&&x.t.type!=='in'),est=S2(x=>!isInv(x)&&x.card&&x.t.type==='in'),gasto=tot-est;
  const group=(f,cf)=>{const m=new Map();for(const x of out){const k=f(x);const g=m.get(k)||{k,v:0,n:0,es:[],c:cf&&cf(x)};g.v+=x.v;g.n++;g.es.push(x);m.set(k,g)}return[...m.values()].sort((a,b)=>b.v-a.v)};
  const cats=group(x=>x.t.cat||'Sem categoria'),pays=group(x=>{const c=cardBy(x.card);return c?'Cartão '+c.name:'Conta (débito, Pix, dinheiro)'},x=>{const c=cardBy(x.card);return c?okColor(c.color):'#cfc6dc'});
  if(!out.length){$('#rep').innerHTML=`<div class="welcome"><h2>Nenhum gasto neste período</h2><p>Quando você lançar despesas, aqui aparece onde o dinheiro foi parar.</p></div>`;return}
  const top=cats[0],perM=ms.map(m=>({k:cap(mName(m,{month:'long'})),v:sum(m).es.filter(x=>x.t.type!=='in').reduce((a,x)=>a+x.v,0)}));
  $('#rep').innerHTML=`<div class="rtop"><span>Onde você mais gastou</span><h2>${esc(top.k)}</h2><p><b>${brl(top.v)}</b> · ${Math.round(top.v/tot*100)}% das suas despesas${cats[1]?`. Depois vem ${esc(cats[1].k)} (${brl(cats[1].v)})`:''}.</p></div>
- <div class="rfig"><div><span>Total gasto</span><b>${brl(tot)}</b></div>${ms.length>1?`<div><span>Média por mês</span><b>${brl(tot/ms.length)}</b></div>`:''}<div><span>Entradas</span><b>${brl(inc)}</b></div><div><span>${inc-tot<0?'Faltou':'Sobrou'}</span><b class="${inc-tot<0?'neg':''}">${brl(Math.abs(inc-tot))}</b></div></div>
+ <div class="rfig"><div><span>Entradas</span><b>${brl(inc)}</b>${resg?`<small>inclui ${brl(resg)} de resgate</small>`:''}</div><div><span>Total gasto</span><b>${brl(gasto)}</b>${ms.length>1?`<small>média de ${brl(gasto/ms.length)} por mês</small>`:''}</div>${apo?`<div><span>Guardado em investimentos</span><b>${brl(apo)}</b></div>`:''}<div><span>${res<0?'Faltou':'Sobrou'}</span><b class="${res<0?'neg':''}">${brl(Math.abs(res))}</b><small>igual ao resultado da aba Mensal</small></div></div>
  <div class="grid2"><div><div class="sh"><h2>Por categoria</h2></div>${pie(cats,tot)}<p class="rnote">Toque numa fatia ou numa categoria para ver os gastos dela.</p>${hbars(cats,tot,1)}</div>
  <div><div class="sh"><h2>Por forma de pagamento</h2></div>${hbars(pays,tot)}
  ${ms.length>1?`<div class="sh" style="margin-top:28px"><h2>Mês a mês</h2></div>${hbars(perM.map(x=>({...x,c:'#b59cf2'})),tot)}`:''}</div></div>
  <div class="sh" style="margin-top:28px"><h2>Maiores gastos</h2></div>${[...out].sort((a,b)=>b.v-a.v).slice(0,8).map(e=>txRow(e)).join('')}
- <p class="rnote">Compras no cartão contam no mês da fatura, parcela por parcela. Aportes e resgates de investimentos não entram aqui; veja a aba Investimentos.</p>`;
+ <p class="rnote">Compras no cartão contam no mês da fatura, parcela por parcela. Aportes e resgates de investimentos não entram nos gastos por categoria, mas contam no Sobrou/Faltou; veja a aba Investimentos.</p>`;
 }
 function renderHero(){
  const s=sum(cur),b=bal(cur),v=b??s.net;
