@@ -292,7 +292,8 @@ const nOf=t=>t.fixed?1:Math.max(1,t.n|0);
 function invYM(c,date){const d=+date.slice(8,10);let ym=date.slice(0,7);if(d>=c.close)ym=addM(ym,1);return c.due>c.close?ym:addM(ym,1)}
 function firstYM(t){if(t.from)return t.from;const c=cardBy(t.card);return c?invYM(c,t.date):t.date.slice(0,7)}
 function part(t,i){const n=nOf(t);if(n===1)return t.amount;const tot=Math.round(t.amount*100),b=Math.floor(tot/n),r=tot-b*n;return(b+(i<r?1:0))/100}
-function entries(ym){const out=[];for(const t0 of S.txs){const k=diffM(ym,firstYM(t0));if(k<0)continue;let t=t0;if(t0.fixed){if(t0.end&&ym>t0.end)continue;const o=t0.ov&&t0.ov[ym];if(o){if(o.del)continue;t={...t0,...o}}}else if(k>=nOf(t0))continue;const c=cardBy(t.card);out.push({t,ym,i:k,n:t.fixed?0:nOf(t),v:part(t,k),card:c?c.id:null})}return out.sort((a,b)=>a.t.date.slice(8)<b.t.date.slice(8)?-1:1)}
+function entries(ym){const out=[];for(const t0 of S.txs){const k=diffM(ym,firstYM(t0));if(k<0)continue;let t=t0;if(t0.fixed){if(t0.end&&ym>t0.end)continue;const o=t0.ov&&t0.ov[ym];if(o){if(o.del)continue;t={...t0,...o}}}else if(k>=nOf(t0))continue;const c=cardBy(t.card);out.push({t,ym,i:k,n:t.fixed?0:nOf(t),v:part(t,k),card:c?c.id:null})}return out.sort((a,b)=>sk(a).localeCompare(sk(b))||(a.t.created||0)-(b.t.created||0))}
+const sk=e=>e.t.fixed?addM(e.t.from||e.t.date.slice(0,7),e.i)+e.t.date.slice(7):e.t.date;
 const memo=new Map();
 function sum(ym){if(memo.has(ym))return memo.get(ym);const es=entries(ym);let inc=0,exp=0;const inv={};for(const e of es){const s=e.t.type==='in'?-1:1;if(e.card)inv[e.card]=(inv[e.card]||0)+s*e.v;else if(s<0)inc+=e.v;else exp+=e.v}const invT=Object.values(inv).reduce((a,b)=>a+b,0);const r={es,inc,exp,inv,invT,net:inc-exp-invT};memo.set(ym,r);return r}
 function bal(ym){const c=cfg();if(ym<c.startYM)return null;let b=+c.start||0;for(let m=c.startYM;m<=ym;m=addM(m,1))b+=sum(m).net;return b}
@@ -338,7 +339,7 @@ if(window.claude&&window.claude.use){
 function render(){memo.clear();renderHero();renderMonth();renderCards();renderTxs();renderRep();renderInv();setStatus()}
 function invMonth(ym){let a=0,r=0;for(const e of sum(ym).es)if(isInv(e)){if(e.t.type==='in')r+=e.v;else a+=e.v}return{a,r,net:a-r}}
 function invBal(ym){const c=cfg();if(ym<c.startYM)return null;let b=+c.invStart||0;for(let m=c.startYM;m<=ym;m=addM(m,1))b+=invMonth(m).net;return b}
-const invRow=e=>{const t=e.t,r=t.type==='in';return`<button type="button" class="row" data-act="editTx" data-id="${esc(t.id)}" data-m="${esc(e.ym)}"><span class="tx"><b>${esc(t.desc)}</b><small>${r?'Resgate':'Aporte'} · ${esc(dmy(t.date))}${t.fixed?' · todo mês':e.n>1?' · '+(e.i+1)+'/'+e.n:''}</small></span><span class="val${r?'':' in'}">${r?'−':'+'}${brl(e.v)}</span></button>`};
+const invRow=e=>{const t=e.t,r=t.type==='in';return`<button type="button" class="row" data-act="editTx" data-id="${esc(t.id)}" data-m="${esc(e.ym)}"><span class="tx"><b>${esc(t.desc)}</b><small>${r?'Resgate':'Aporte'} · ${esc(dmy(sk(e)))}${t.fixed?' · todo mês':e.n>1?' · '+(e.i+1)+'/'+e.n:''}</small></span><span class="val${r?'':' in'}">${r?'−':'+'}${brl(e.v)}</span></button>`};
 function renderInv(){
  const c=cfg(),m=invMonth(cur),b=invBal(cur)??0;
  $('#iMon').textContent=cap(mName(cur));$('#iBal').textContent=brl(b);$('#iBal').className=b<0?'neg':'';
@@ -400,7 +401,7 @@ function renderHero(){
  $('#chart').innerHTML=ms.map((m,i)=>{const x=vs[i];return`<button type="button" class="col${m===cur?' on':''}" data-m="${m}" aria-label="${cap(mName(m))}: ${brl(x)}"><span class="v">${short(x)}</span><span class="up" style="flex:${pm/tot||0.001}">${x>0?`<i style="height:${x/pm*100}%"></i>`:''}</span>${nm?`<span class="dn" style="flex:${nm/tot}">${x<0?`<i style="height:${-x/nm*100}%"></i>`:''}</span>`:''}<span class="m">${mName(m,{month:'short'}).replace('.','')}</span></button>`}).join('');
  $('#chartcap').textContent=bal(cur)==null?'Resultado de cada mês (entradas menos saídas). Defina o saldo inicial para ver o saldo acumulado.':'Saldo no fim de cada mês. Toque numa barra para ver o mês.';
 }
-function txRow(e,act){const t=e.t,inn=t.type==='in';return`<button type="button" class="row" data-act="${act||'editTx'}" data-id="${esc(t.id)}" data-m="${esc(e.ym)}"><span class="tx"><b>${esc(t.desc)}</b><small>${esc(dmy(t.date))} · ${partLabel(e)}${t.cat?' · '+esc(t.cat):''}</small></span><span class="val${inn?' in':''}">${inn?'+':'−'}${brl(e.v)}</span></button>`}
+function txRow(e,act){const t=e.t,inn=t.type==='in';return`<button type="button" class="row" data-act="${act||'editTx'}" data-id="${esc(t.id)}" data-m="${esc(e.ym)}"><span class="tx"><b>${esc(t.desc)}</b><small>${esc(dmy(sk(e)))} · ${partLabel(e)}${t.cat?' · '+esc(t.cat):''}</small></span><span class="val${inn?' in':''}">${inn?'+':'−'}${brl(e.v)}</span></button>`}
 function renderMonth(){
  const s=sum(cur);
  const empty=!S.cards.length&&!S.txs.length;
