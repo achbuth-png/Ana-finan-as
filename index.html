@@ -159,6 +159,9 @@ button.hb.on .hl{color:var(--neg)}
 .pleg li{display:flex;align-items:center;gap:8px}.pleg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pleg li.on{color:var(--neg);font-weight:700}
 .rdet{padding:0 0 8px 22px;border-bottom:1.5px solid var(--line)}
 .rnote{color:var(--mut);font-size:13px;margin:4px 0}
+.accsum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:2px 0 6px}
+.accsum div{border-radius:16px;padding:8px 14px}.accsum .in{background:light-dark(#e3f6ee,#1f3a33)}.accsum .out{background:light-dark(#ffe6ed,#3d2533)}
+.accsum span{display:block;font-size:13px;color:var(--mut);font-weight:700}.accsum b{font-family:Fredoka,sans-serif;font-weight:600;font-size:19px}.accsum .in b{color:var(--pos)}.accsum .out b{color:var(--neg)}
 .ibox{background:radial-gradient(circle at 94% 6%,light-dark(#d4f4e6,#22383a) 0 110px,transparent 111px),var(--hero);border-radius:28px;padding:18px}
 .ifigs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
 @media(max-width:600px){.ifigs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -200,7 +203,7 @@ button.hb.on .hl{color:var(--neg)}
   <div id="welcome"></div>
   <section class="grid2">
    <div><div class="sh"><h2>Faturas do mês</h2><b id="invT"></b></div><div id="invList"></div></div>
-   <div><div class="sh"><h2>Conta</h2><b id="accT"></b></div><div id="accList"></div></div>
+   <div><div class="sh"><h2>Conta</h2><b id="accT"></b></div><div class="accsum" id="accSum"></div><div id="accList"></div></div>
   </section>
  </main>
 </div>
@@ -413,6 +416,7 @@ function renderMonth(){
  $('#invList').innerHTML=S.cards.length?S.cards.map(c=>{const v=s.inv[c.id]||0,es=s.es.filter(e=>e.card===c.id),p=isPaid(c.id,cur);return`<details class="inv" data-cid="${esc(c.id)}" ${shut.has(c.id)?'':'open'}><summary><span class="dot" style="background:${okColor(c.color)}"></span><span class="tx"><b>${esc(c.name)}</b><small>Vence ${dueDate(c,cur)} · ${es.length} ${es.length===1?'item':'itens'}</small></span><span class="val">${brl(v)}</span>${v>0?`<button type="button" class="paid${p?' on':''}" data-act="pay" data-id="${esc(c.id)}" data-m="${cur}">${p?'Paga':'Pagar'}</button>`:''}</summary><div class="items">${es.map(e=>txRow(e)).join('')||'<p class="empty">Nada nesta fatura.</p>'}</div></details>`}).join(''):'<p class="empty">Nenhum cartão cadastrado.</p>';
  const acc=s.es.filter(e=>!e.card);
  $('#accT').textContent=(s.inc-s.exp>0?'+':'')+brl(s.inc-s.exp);
+ $('#accSum').innerHTML=`<div class="in"><span>Entrou</span><b>+${brl(s.inc)}</b></div><div class="out"><span>Saiu</span><b>−${brl(s.exp)}</b></div>`;
  $('#accList').innerHTML=acc.map(e=>txRow(e)).join('')||'<p class="empty">Sem entradas ou saídas da conta neste mês.</p>';
 }
 function renderCards(){
